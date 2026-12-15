@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binary Search Data Penduduk</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#111,#eee);--mute:light-dark(#666,#aaa);--line:light-dark(#ddd,#333);--box:light-dark(#f4f4f4,#161616);--acc:light-dark(#128a52,#6fe3a3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:32px 16px 48px}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0 0 8px}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:22px}
+section{border-top:1px solid var(--line);padding-top:24px;margin-top:24px}
+.mute{color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.row>div{flex:1 1 180px}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px 12px;width:100%}
+button{background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer;width:auto;padding:8px 20px}
+button:disabled{opacity:.5;cursor:default}
+.cek{display:flex;gap:16px;min-height:44px;align-items:center}
+.cek label{display:flex;gap:6px;align-items:center;margin:0;font-weight:400;font-size:16px}
+.cek input{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#hasil{background:var(--box);border-radius:8px;padding:12px 16px;margin-top:16px}
+.out{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:24px;margin-top:20px}
+@media(max-width:760px){.out{grid-template-columns:minmax(0,1fr)}}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+th{font-size:14px;color:var(--mute)}
+#grafik{width:100%;height:320px;display:block;border:1px solid var(--line);border-radius:8px}
+.leg{display:flex;gap:16px;font-size:14px;margin-bottom:6px}
+.leg span::before{content:"";display:inline-block;width:16px;height:3px;margin-right:6px;vertical-align:middle;background:currentColor}
+</style>
+</head>
+<body>
+<main>
+<h1>Binary Search Data Penduduk</h1>
+<p class="mute">Data: BPS, Jumlah Penduduk menurut Kabupaten/Kota, 2026 (514 kabupaten/kota). Data diurutkan menaik berdasarkan jumlah penduduk.</p>
+
+<section>
+<h2>Pencarian</h2>
+<div class="row">
+  <div><label for="q">Jumlah penduduk (jiwa)</label><input id="q" type="text" inputmode="numeric" value="233187"></div>
+  <div style="flex:0 1 180px"><label for="algo">Algoritma</label>
+    <select id="algo"><option value="iter">Iteratif</option><option value="rec">Rekursif</option></select></div>
+  <div style="flex:0 0 auto"><button id="cari" type="button">Cari</button></div>
+</div>
+<div id="hasil" aria-live="polite"></div>
+</section>
+
+<section>
+<h2>Uji running time</h2>
+<div class="row">
+  <div style="flex:2 1 260px"><label for="ukuran">Ukuran input n (pisahkan dengan koma)</label><input id="ukuran" value="1, 10, 20, 100, 1000, 10000, 100000, 1000000"></div>
+  <div style="flex:0 1 auto"><label>Algoritma</label><div class="cek">
+    <label><input type="checkbox" id="pIter" checked> Iteratif</label>
+    <label><input type="checkbox" id="pRec" checked> Rekursif</label></div></div>
+  <div style="flex:0 0 auto"><button id="jalan" type="button">Jalankan</button></div>
+</div>
+<p class="mute" id="status">Waktu yang diukur adalah rata-rata satu pencarian untuk nilai yang tidak ada di data (kasus terburuk).</p>
+<div class="out">
+  <div><table id="tabel"><thead><tr><th>n</th><th>Iteratif (ns)</th><th>Rekursif (ns)</th><th>Langkah</th></tr></thead><tbody></tbody></table></div>
+  <div><div class="leg"><span style="color:var(--ink)">Iteratif</span><span style="color:var(--acc)">Rekursif</span></div>
+    <svg id="grafik" role="img" aria-label="Grafik running time terhadap ukuran input"></svg></div>
+</div>
+</section>
+</main>
+
+<script>
+{
+const DATA=[["Simeulue","Aceh",101604],["Aceh Singkil","Aceh",140432],["Aceh Selatan","Aceh",246901],["Aceh Tenggara","Aceh",241328],["Aceh Timur","Aceh",454431],["Aceh Tengah","Aceh",232425],["Aceh Barat","Aceh",210738],["Aceh Besar","Aceh",439753],["Pidie","Aceh",461254],["Bireuen","Aceh",470358],["Aceh Utara","Aceh",645802],["Aceh Barat Daya","Aceh",163464],["Gayo Lues","Aceh",110542],["Aceh Tamiang","Aceh",316534],["Nagan Raya","Aceh",180440],["Aceh Jaya","Aceh",102242],["Bener Meriah","Aceh",177600],["Pidie Jaya","Aceh",170580],["Kota Banda Aceh","Aceh",270795],["Kota Sabang","Aceh",44610],["Kota Langsa","Aceh",204203],["Kota Lhokseumawe","Aceh",206394],["Kota Subulussalam","Aceh",103499],["Nias","Sumatera Utara",159325],["Mandailing Natal","Sumatera Utara",521528],["Tapanuli Selatan","Sumatera Utara",324079],["Tapanuli Tengah","Sumatera Utara",410849],["Tapanuli Utara","Sumatera Utara",334715],["Toba Samosir / Toba","Sumatera Utara",222422],["Labuhan Batu","Sumatera Utara",533334],["Asahan","Sumatera Utara",835180],["Simalungun","Sumatera Utara",1082872],["Dairi","Sumatera Utara",342229],["Karo","Sumatera Utara",437547],["Deli Serdang","Sumatera Utara",2106860],["Langkat","Sumatera Utara",1100570],["Nias Selatan","Sumatera Utara",404325],["Humbang Hasundutan","Sumatera Utara",211870],["Pakpak Bharat","Sumatera Utara",58261],["Samosir","Sumatera Utara",146539],["Serdang Bedagai","Sumatera Utara",708267],["Batu Bara","Sumatera Utara",450421],["Padang Lawas Utara","Sumatera Utara",290671],["Padang Lawas","Sumatera Utara",290481],["Labuhan Batu Selatan","Sumatera Utara",347767],["Labuhan Batu Utara","Sumatera Utara",422072],["Nias Utara","Sumatera Utara",164166],["Nias Barat","Sumatera Utara",100960],["Kota Sibolga","Sumatera Utara",92774],["Kota Tanjung Balai","Sumatera Utara",190449],["Kota Pematang Siantar","Sumatera Utara",281250],["Kota Tebing Tinggi","Sumatera Utara",184883],["Kota Medan","Sumatera Utara",2510147],["Kota Binjai","Sumatera Utara",314552],["Kota Padangsidimpuan","Sumatera Utara",247535],["Kota Gunungsitoli","Sumatera Utara",149739],["Kepulauan Mentawai","Sumatera Barat",95323],["Pesisir Selatan","Sumatera Barat",547763],["Solok","Sumatera Barat",420412],["Sijunjung","Sumatera Barat",252768],["Tanah Datar","Sumatera Barat",397235],["Padang Pariaman","Sumatera Barat",474990],["Agam","Sumatera Barat",574226],["Lima Puluh Kota","Sumatera Barat",410327],["Pasaman","Sumatera Barat",327768],["Solok Selatan","Sumatera Barat",201979],["Dharmasraya","Sumatera Barat",252149],["Pasaman Barat","Sumatera Barat",468987],["Kota Padang","Sumatera Barat",975548],["Kota Solok","Sumatera Barat",82654],["Kota Sawah Lunto","Sumatera Barat",70664],["Kota Padang Panjang","Sumatera Barat",61072],["Kota Bukittinggi","Sumatera Barat",126764],["Kota Payakumbuh","Sumatera Barat",150446],["Kota Pariaman","Sumatera Barat",100516],["Kuantan Singingi","Riau",356220],["Indragiri Hulu","Riau",480336],["Indragiri Hilir","Riau",699324],["Pelalawan","Riau",427434],["Siak","Riau",496891],["Kampar","Riau",921673],["Rokan Hulu","Riau",609692],["Bengkalis","Riau",604531],["Rokan Hilir","Riau",691826],["Kepulauan Meranti","Riau",217407],["Kota Pekanbaru","Riau",1046046],["Kota Dumai","Riau",341006],["Kerinci","Jambi",259640],["Merangin","Jambi",383224],["Sarolangun","Jambi",314735],["Batang Hari","Jambi",323914],["Muaro Jambi","Jambi",435795],["Tanjung Jabung Timur","Jambi",243255],["Tanjung Jabung Barat","Jambi",344131],["Tebo","Jambi",363894],["Bungo","Jambi",390852],["Kota Jambi","Jambi",649260],["Kota Sungai Penuh","Jambi",102961],["Ogan Komering Ulu","Sumatera Selatan",390470],["Ogan Komering Ilir","Sumatera Selatan",825692],["Muara Enim","Sumatera Selatan",654720],["Lahat","Sumatera Selatan",460814],["Musi Rawas","Sumatera Selatan",419572],["Musi Banyuasin","Sumatera Selatan",666458],["Banyu Asin","Sumatera Selatan",908792],["Ogan Komering Ulu Selatan","Sumatera Selatan",439948],["Ogan Komering Ulu Timur","Sumatera Selatan",685776],["Ogan Ilir","Sumatera Selatan",446141],["Empat Lawang","Sumatera Selatan",352187],["Penukal Abab Lematang Ilir","Sumatera Selatan",210633],["Musi Rawas Utara","Sumatera Selatan",203119],["Kota Palembang","Sumatera Selatan",1740559],["Kota Prabumulih","Sumatera Selatan",208461],["Kota Pagar Alam","Sumatera Selatan",151820],["Kota Lubuklinggau","Sumatera Selatan",251980],["Bengkulu Selatan","Bengkulu",176907],["Rejang Lebong","Bengkulu",294879],["Bengkulu Utara","Bengkulu",316824],["Kaur","Bengkulu",135779],["Seluma","Bengkulu",222168],["Mukomuko","Bengkulu",207380],["Lebong","Bengkulu",114499],["Kepahiang","Bengkulu",159639],["Bengkulu Tengah","Bengkulu",125675],["Kota Bengkulu","Bengkulu",409591],["Lampung Barat","Lampung",322589],["Tanggamus","Lampung",685539],["Lampung Selatan","Lampung",1147198],["Lampung Timur","Lampung",1175365],["Lampung Tengah","Lampung",1557290],["Lampung Utara","Lampung",671492],["Way Kanan","Lampung",509245],["Tulangbawang","Lampung",460341],["Pesawaran","Lampung",512164],["Pringsewu","Lampung",434739],["Mesuji","Lampung",248750],["Tulang Bawang Barat","Lampung",304759],["Pesisir Barat","Lampung",177385],["Kota Bandar Lampung","Lampung",1237627],["Kota Metro","Lampung",179309],["Bangka","Kep. Bangka Belitung",350006],["Belitung","Kep. Bangka Belitung",195675],["Bangka Barat","Kep. Bangka Belitung",221628],["Bangka Tengah","Kep. Bangka Belitung",216454],["Bangka Selatan","Kep. Bangka Belitung",213683],["Belitung Timur","Kep. Bangka Belitung",135877],["Kota Pangkal Pinang","Kep. Bangka Belitung",236426],["Karimun","Kepulauan Riau",268590],["Bintan","Kepulauan Riau",172663],["Natuna","Kepulauan Riau",87825],["Lingga","Kepulauan Riau",103880],["Kepulauan Anambas","Kepulauan Riau",50983],["Kota Batam","Kepulauan Riau",1316743],["Kota Tanjung Pinang","Kepulauan Riau",242421],["Kep. Seribu","DKI Jakarta",29355],["Kota Jakarta Selatan","DKI Jakarta",2207857],["Kota Jakarta Timur","DKI Jakarta",3083988],["Kota Jakarta Pusat","DKI Jakarta",1032236],["Kota Jakarta Barat","DKI Jakarta",2494110],["Kota Jakarta Utara","DKI Jakarta",1822156],["Bogor","Jawa Barat",5760944],["Sukabumi","Jawa Barat",2875411],["Cianjur","Jawa Barat",2634844],["Bandung","Jawa Barat",3812412],["Garut","Jawa Barat",2779698],["Tasikmalaya","Jawa Barat",1946197],["Ciamis","Jawa Barat",1273158],["Kuningan","Jawa Barat",1236761],["Cirebon","Jawa Barat",2438657],["Majalengka","Jawa Barat",1374601],["Sumedang","Jawa Barat",1203722],["Indramayu","Jawa Barat",1950316],["Subang","Jawa Barat",1687343],["Purwakarta","Jawa Barat",1075243],["Karawang","Jawa Barat",2607281],["Bekasi","Jawa Barat",3331400],["Bandung Barat","Jawa Barat",1931072],["Pangandaran","Jawa Barat",438741],["Kota Bogor","Jawa Barat",1089179],["Kota Sukabumi","Jawa Barat",375584],["Kota Bandung","Jawa Barat",2569102],["Kota Cirebon","Jawa Barat",350130],["Kota Bekasi","Jawa Barat",2652952],["Kota Depok","Jawa Barat",2173248],["Kota Cimahi","Jawa Barat",613954],["Kota Tasikmalaya","Jawa Barat",767854],["Kota Banjar","Jawa Barat",214084],["Cilacap","Jawa Tengah",2064810],["Banyumas","Jawa Tengah",1883070],["Purbalingga","Jawa Tengah",1057643],["Banjarnegara","Jawa Tengah",1077335],["Kebumen","Jawa Tengah",1448563],["Purworejo","Jawa Tengah",808153],["Wonosobo","Jawa Tengah",941526],["Magelang","Jawa Tengah",1362099],["Boyolali","Jawa Tengah",1118557],["Klaten","Jawa Tengah",1308775],["Sukoharjo","Jawa Tengah",959018],["Wonogiri","Jawa Tengah",1059766],["Karanganyar","Jawa Tengah",974825],["Sragen","Jawa Tengah",1018657],["Grobogan","Jawa Tengah",1531863],["Blora","Jawa Tengah",920104],["Rembang","Jawa Tengah",674717],["Pati","Jawa Tengah",1392603],["Kudus","Jawa Tengah",899832],["Jepara","Jawa Tengah",1255376],["Demak","Jawa Tengah",1276683],["Semarang","Jawa Tengah",1107054],["Temanggung","Jawa Tengah",827132],["Kendal","Jawa Tengah",1087809],["Batang","Jawa Tengah",855842],["Pekalongan","Jawa Tengah",1041335],["Pemalang","Jawa Tengah",1576420],["Tegal","Jawa Tengah",1713090],["Brebes","Jawa Tengah",2108502],["Kota Magelang","Jawa Tengah",122903],["Kota Surakarta","Jawa Tengah",529966],["Kota Salatiga","Jawa Tengah",205821],["Kota Semarang","Jawa Tengah",1735503],["Kota Pekalongan","Jawa Tengah",327929],["Kota Tegal","Jawa Tengah",291687],["Kulon Progo","DI Yogyakarta",449501],["Bantul","DI Yogyakarta",1033465],["Gunung Kidul","DI Yogyakarta",754056],["Sleman","DI Yogyakarta",1190034],["Kota Yogyakarta","DI Yogyakarta",375660],["Pacitan","Jawa Timur",589357],["Ponorogo","Jawa Timur",968994],["Trenggalek","Jawa Timur",750476],["Tulungagung","Jawa Timur",1125005],["Blitar","Jawa Timur",1282970],["Kediri","Jawa Timur",1714171],["Malang","Jawa Timur",2774002],["Lumajang","Jawa Timur",1158367],["Jember","Jawa Timur",2635737],["Banyuwangi","Jawa Timur",1774328],["Bondowoso","Jawa Timur",800132],["Situbondo","Jawa Timur",707572],["Probolinggo","Jawa Timur",1200981],["Pasuruan","Jawa Timur",1681022],["Sidoarjo","Jawa Timur",2215288],["Mojokerto","Jawa Timur",1170760],["Jombang","Jawa Timur",1384556],["Nganjuk","Jawa Timur",1145155],["Madiun","Jawa Timur",763828],["Magetan","Jawa Timur",692785],["Ngawi","Jawa Timur",889988],["Bojonegoro","Jawa Timur",1335288],["Tuban","Jawa Timur",1237088],["Lamongan","Jawa Timur",1394222],["Gresik","Jawa Timur",1390172],["Bangkalan","Jawa Timur",1123061],["Sampang","Jawa Timur",1038386],["Pamekasan","Jawa Timur",901666],["Sumenep","Jawa Timur",1165227],["Kota Kediri","Jawa Timur",304129],["Kota Blitar","Jawa Timur",157785],["Kota Malang","Jawa Timur",886820],["Kota Probolinggo","Jawa Timur",254569],["Kota Pasuruan","Jawa Timur",225257],["Kota Mojokerto","Jawa Timur",139817],["Kota Madiun","Jawa Timur",205316],["Kota Surabaya","Jawa Timur",2940265],["Kota Batu","Jawa Timur",227482],["Pandeglang","Banten",1350503],["Lebak","Banten",1478091],["Tangerang","Banten",3468939],["Serang","Banten",1738298],["Kota Tangerang","Banten",1979289],["Kota Cilegon","Banten",464999],["Kota Serang","Banten",756145],["Kota Tangerang Selatan","Banten",1405035],["Jembrana","Bali",329703],["Tabanan","Bali",470510],["Badung","Bali",578791],["Gianyar","Bali",533046],["Klungkung","Bali",210360],["Bangli","Bali",263972],["Karangasem","Bali",506755],["Buleleng","Bali",825944],["Kota Denpasar","Bali",769162],["Lombok Barat","Nusa Tenggara Barat",787339],["Lombok Tengah","Nusa Tenggara Barat",1149627],["Lombok Timur","Nusa Tenggara Barat",1460017],["Sumbawa","Nusa Tenggara Barat",550684],["Dompu","Nusa Tenggara Barat",258349],["Bima","Nusa Tenggara Barat",559349],["Sumbawa Barat","Nusa Tenggara Barat",160732],["Lombok Utara","Nusa Tenggara Barat",268761],["Kota Mataram","Nusa Tenggara Barat",452410],["Kota Bima","Nusa Tenggara Barat",168060],["Sumba Barat","Nusa Tenggara Timur",160172],["Sumba Timur","Nusa Tenggara Timur",266655],["Kupang","Nusa Tenggara Timur",386353],["Timor Tengah Selatan","Nusa Tenggara Timur",494692],["Timor Tengah Utara","Nusa Tenggara Timur",283855],["Belu","Nusa Tenggara Timur",245054],["Alor","Nusa Tenggara Timur",231970],["Lembata","Nusa Tenggara Timur",147202],["Flores Timur","Nusa Tenggara Timur",300997],["Sikka","Nusa Tenggara Timur",350343],["Ende","Nusa Tenggara Timur",286911],["Ngada","Nusa Tenggara Timur",178843],["Manggarai","Nusa Tenggara Timur",345826],["Rote Ndao","Nusa Tenggara Timur",157788],["Manggarai Barat","Nusa Tenggara Timur",287142],["Sumba Tengah","Nusa Tenggara Timur",96036],["Sumba Barat Daya","Nusa Tenggara Timur",342287],["Nagekeo","Nusa Tenggara Timur",172974],["Manggarai Timur","Nusa Tenggara Timur",306838],["Sabu Raijua","Nusa Tenggara Timur",97742],["Malaka","Nusa Tenggara Timur",198496],["Kota Kupang","Nusa Tenggara Timur",490393],["Sambas","Kalimantan Barat",667834],["Bengkayang","Kalimantan Barat",312147],["Landak","Kalimantan Barat",429744],["Mempawah","Kalimantan Barat",324456],["Sanggau","Kalimantan Barat",522799],["Ketapang","Kalimantan Barat",613999],["Sintang","Kalimantan Barat",454581],["Kapuas Hulu","Kalimantan Barat",272260],["Sekadau","Kalimantan Barat",227866],["Melawi","Kalimantan Barat",250492],["Kayong Utara","Kalimantan Barat",139479],["Kubu Raya","Kalimantan Barat",670755],["Kota Pontianak","Kalimantan Barat",690969],["Kota Singkawang","Kalimantan Barat",257574],["Kotawaringin Barat","Kalimantan Tengah",288560],["Kotawaringin Timur","Kalimantan Tengah",457424],["Kapuas","Kalimantan Tengah",439795],["Barito Selatan","Kalimantan Tengah",138163],["Barito Utara","Kalimantan Tengah",166579],["Sukamara","Kalimantan Tengah",70142],["Lamandau","Kalimantan Tengah",106700],["Seruyan","Kalimantan Tengah",180308],["Katingan","Kalimantan Tengah",176764],["Pulang Pisau","Kalimantan Tengah",142028],["Gunung Mas","Kalimantan Tengah",150923],["Barito Timur","Kalimantan Tengah",121622],["Murung Raya","Kalimantan Tengah",121996],["Kota Palangka Raya","Kalimantan Tengah",318540],["Tanah Laut","Kalimantan Selatan",372716],["Kotabaru","Kalimantan Selatan",352736],["Banjar","Kalimantan Selatan",618481],["Barito Kuala","Kalimantan Selatan",340257],["Tapin","Kalimantan Selatan",203482],["Hulu Sungai Selatan","Kalimantan Selatan",244223],["Hulu Sungai Tengah","Kalimantan Selatan",273672],["Hulu Sungai Utara","Kalimantan Selatan",242092],["Tabalong","Kalimantan Selatan",273602],["Tanah Bumbu","Kalimantan Selatan",352072],["Balangan","Kalimantan Selatan",142029],["Kota Banjarmasin","Kalimantan Selatan",672668],["Kota Banjar Baru","Kalimantan Selatan",284079],["Paser","Kalimantan Timur",292393],["Kutai Barat","Kalimantan Timur",181813],["Kutai Kartanegara","Kalimantan Timur",897918],["Kutai Timur","Kalimantan Timur",477695],["Berau","Kalimantan Timur",268689],["Penajam Paser Utara","Kalimantan Timur",523288],["Mahakam Ulu","Kalimantan Timur",35245],["Kota Balikpapan","Kalimantan Timur",735912],["Kota Samarinda","Kalimantan Timur",872306],["Kota Bontang","Kalimantan Timur",193097],["Malinau","Kalimantan Utara",88445],["Bulungan","Kalimantan Utara",164536],["Tana Tidung","Kalimantan Utara",29486],["Nunukan","Kalimantan Utara",216970],["Kota Tarakan","Kalimantan Utara",259336],["Bolaang Mongondow","Sulawesi Utara",261398],["Minahasa","Sulawesi Utara",356624],["Kepulauan Sangihe","Sulawesi Utara",144408],["Kepulauan Talaud","Sulawesi Utara",100244],["Minahasa Selatan","Sulawesi Utara",243684],["Minahasa Utara","Sulawesi Utara",237708],["Bolaang Mongondow Utara","Sulawesi Utara",89348],["Siau Tagulandang Biaro","Sulawesi Utara",74938],["Minahasa Tenggara","Sulawesi Utara",122605],["Bolaang Mongondow Selatan","Sulawesi Utara",74490],["Bolaang Mongondow Timur","Sulawesi Utara",94242],["Kota Manado","Sulawesi Utara",463564],["Kota Bitung","Sulawesi Utara",239840],["Kota Tomohon","Sulawesi Utara",105651],["Kota Kotamobagu","Sulawesi Utara",131721],["Banggai Kepulauan","Sulawesi Tengah",126865],["Banggai","Sulawesi Tengah",385116],["Morowali","Sulawesi Tengah",178654],["Poso","Sulawesi Tengah",258768],["Donggala","Sulawesi Tengah",316206],["Toli-Toli","Sulawesi Tengah",238049],["Buol","Sulawesi Tengah",155929],["Parigi Moutong","Sulawesi Tengah",469668],["Tojo Una-Una","Sulawesi Tengah",174355],["Sigi","Sulawesi Tengah",276556],["Banggai Laut","Sulawesi Tengah",75832],["Morowali Utara","Sulawesi Tengah",131353],["Kota Palu","Sulawesi Tengah",402417],["Kepulauan Selayar","Sulawesi Selatan",145776],["Bulukumba","Sulawesi Selatan",463164],["Bantaeng","Sulawesi Selatan",209844],["Jeneponto","Sulawesi Selatan",427667],["Takalar","Sulawesi Selatan",325192],["Gowa","Sulawesi Selatan",839803],["Sinjai","Sulawesi Selatan",276173],["Maros","Sulawesi Selatan",424592],["Pangkajene dan Kepulauan","Sulawesi Selatan",366192],["Barru","Sulawesi Selatan",191690],["Bone","Sulawesi Selatan",844021],["Soppeng","Sulawesi Selatan",241460],["Wajo","Sulawesi Selatan",393747],["Sidenreng Rappang","Sulawesi Selatan",336245],["Pinrang","Sulawesi Selatan",435066],["Enrekang","Sulawesi Selatan",245256],["Luwu","Sulawesi Selatan",394206],["Tana Toraja","Sulawesi Selatan",298208],["Luwu Utara","Sulawesi Selatan",345321],["Luwu Timur","Sulawesi Selatan",321021],["Toraja Utara","Sulawesi Selatan",286668],["Kota Makasar","Sulawesi Selatan",1482753],["Kota Parepare","Sulawesi Selatan",165845],["Kota Palopo","Sulawesi Selatan",201386],["Buton","Sulawesi Tenggara",125654],["Muna","Sulawesi Tenggara",234539],["Konawe","Sulawesi Tenggara",282999],["Kolaka","Sulawesi Tenggara",254270],["Konawe Selatan","Sulawesi Tenggara",340022],["Bombana","Sulawesi Tenggara",165590],["Wakatobi","Sulawesi Tenggara",121788],["Kolaka Utara","Sulawesi Tenggara",154176],["Buton Utara","Sulawesi Tenggara",71406],["Konawe Utara","Sulawesi Tenggara",76966],["Kolaka Timur","Sulawesi Tenggara",131041],["Konawe Kepulauan","Sulawesi Tenggara",41021],["Muna Barat","Sulawesi Tenggara",94305],["Buton Tengah","Sulawesi Tenggara",124926],["Buton Selatan","Sulawesi Tenggara",104395],["Kota Kendari","Sulawesi Tenggara",383708],["Kota Baubau","Sulawesi Tenggara",173182],["Boalemo","Gorontalo",157072],["Gorontalo","Gorontalo",417661],["Pohuwato","Gorontalo",157527],["Bone Bolango","Gorontalo",174793],["Gorontalo Utara","Gorontalo",136881],["Kota Gorontalo","Gorontalo",212514],["Majene","Sulawesi Barat",188857],["Polewali Mandar","Sulawesi Barat",513066],["Mamasa","Sulawesi Barat",178098],["Mamuju","Sulawesi Barat",306597],["Mamuju Utara / Pasangkayu","Sulawesi Barat",210278],["Mamuju Tengah","Sulawesi Barat",150458],["Maluku Tenggara Barat / Kepulauan Tanimbar","Maluku",134167],["Maluku Tenggara","Maluku",128774],["Maluku Tengah","Maluku",450384],["Buru","Maluku",145909],["Kepulauan Aru","Maluku",112697],["Seram Bagian Barat","Maluku",233187],["Seram Bagian Timur","Maluku",151788],["Maluku Barat Daya","Maluku",89926],["Buru Selatan","Maluku",83587],["Kota Ambon","Maluku",369797],["Kota Tual","Maluku",94992],["Halmahera Barat","Maluku Utara",140416],["Halmahera Tengah","Maluku Utara",64429],["Kepulauan Sula","Maluku Utara",111795],["Halmahera Selatan","Maluku Utara",273020],["Halmahera Utara","Maluku Utara",212742],["Halmahera Timur","Maluku Utara",101451],["Pulau Morotai","Maluku Utara",82247],["Pulau Taliabu","Maluku Utara",63085],["Kota Ternate","Maluku Utara",219069],["Kota Tidore Kepulauan","Maluku Utara",123454],["Fakfak","Papua Barat",92700],["Kaimana","Papua Barat",68923],["Teluk Wondama","Papua Barat",47619],["Teluk Bintuni","Papua Barat",92923],["Manokwari","Papua Barat",211063],["Manokwari Selatan","Papua Barat",40319],["Pegunungan Arfak","Papua Barat",42914],["Raja Ampat","Papua Barat Daya",73137],["Sorong","Papua Barat Daya",125222],["Sorong Selatan","Papua Barat Daya",58288],["Maybrat","Papua Barat Daya",50059],["Tambrauw","Papua Barat Daya",32755],["Kota Sorong","Papua Barat Daya",306083],["Jayapura","Papua",176375],["Kepulauan Yapen","Papua",121653],["Biak Numfor","Papua",144454],["Sarmi","Papua",43846],["Keerom","Papua",65450],["Waropen","Papua",36783],["Supiori","Papua",25524],["Mamberamo Raya","Papua",40887],["Kota Jayapura","Papua",431482],["Merauke","Papua Selatan",243628],["Boven Digoel","Papua Selatan",71509],["Mappi","Papua Selatan",118820],["Asmat","Papua Selatan",123246],["Mimika","Papua Tengah",335373],["Dogiyai","Papua Tengah",129273],["Deiyai","Papua Tengah",110187],["Nabire","Papua Tengah",178421],["Paniai","Papua Tengah",243966],["Intan Jaya","Papua Tengah",147845],["Puncak","Papua Tengah",126152],["Puncak Jaya","Papua Tengah",239596],["Nduga","Papua Pegunungan",116376],["Jayawijaya","Papua Pegunungan",286601],["Lanny Jaya","Papua Pegunungan",213985],["Tolikara","Papua Pegunungan",250038],["Mamberamo Tengah","Papua Pegunungan",55074],["Yalimo","Papua Pegunungan",111371],["Yahukimo","Papua Pegunungan",382349],["Pegunungan Bintang","Papua Pegunungan",86070]]; // [kabupaten/kota, provinsi, jumlah penduduk], BPS 2026
+const $=s=>document.querySelector(s);
+const fmt=n=>Number(n).toLocaleString('id-ID');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// data diurutkan berdasarkan jumlah penduduk
+const wilayah=DATA.slice().sort((a,b)=>a[2]-b[2]);
+const A=Float64Array.from(wilayah,w=>w[2]);
+
+// Binary Search iteratif
+function bsIter(a,x){
+  let lo=0,hi=a.length-1;
+  while(lo<=hi){
+    const m=(lo+hi)>>1,v=a[m];
+    if(v===x)return m;
+    if(v<x)lo=m+1;else hi=m-1;
+  }
+  return -1;
+}
+// Binary Search rekursif
+function bsRecR(a,x,lo,hi){
+  if(lo>hi)return -1;
+  const m=(lo+hi)>>1,v=a[m];
+  if(v===x)return m;
+  return v<x?bsRecR(a,x,m+1,hi):bsRecR(a,x,lo,m-1);
+}
+function bsRec(a,x){return bsRecR(a,x,0,a.length-1)}
+
+// jumlah langkah perbandingan (sama untuk kedua versi) dan posisi low/high saat pencarian berhenti
+function jejak(a,x){
+  let lo=0,hi=a.length-1,k=0;
+  while(lo<=hi){k++;const m=(lo+hi)>>1;if(a[m]===x)break;if(a[m]<x)lo=m+1;else hi=m-1}
+  return {k,lo,hi};
+}
+const langkah=(a,x)=>jejak(a,x).k;
+
+// ---- pencarian ----
+function cari(){
+  const x=parseInt($('#q').value.replace(/\D/g,''),10);
+  if(!x){$('#hasil').textContent='Masukkan angka jumlah penduduk.';return}
+  const f=$('#algo').value==='iter'?bsIter:bsRec;
+  const i=f(A,x),{k,lo,hi}=jejak(A,x);
+  if(i>=0){
+    $('#hasil').innerHTML=`Ditemukan di indeks ${i}: <b>${esc(wilayah[i][0])}</b>, ${esc(wilayah[i][1])} (${fmt(x)} jiwa). ${k} langkah perbandingan.`;
+    return;
+  }
+  // tidak ditemukan: x berada di antara A[hi] dan A[lo]
+  const dekat=[hi,lo].filter(j=>j>=0&&j<A.length)
+    .map(j=>`<b>${esc(wilayah[j][0])}</b>, ${esc(wilayah[j][1])} (${fmt(A[j])} jiwa, selisih ${fmt(Math.abs(A[j]-x))})`);
+  $('#hasil').innerHTML=`Tidak ada kabupaten/kota dengan jumlah penduduk ${fmt(x)} jiwa. Terdekat: ${dekat.join(' dan ')}. ${k} langkah perbandingan.`;
+}
+$('#cari').addEventListener('click',cari);
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter')cari()});
+
+// ---- uji running time ----
+function acak(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// array uji berukuran n: n <= 514 diambil dari data BPS, n > 514 dibangkitkan dari sebaran data BPS
+function buatArray(n){
+  const r=acak(n*7919+13),a=new Float64Array(n);
+  if(n<=A.length){
+    const idx=Array.from(A.keys());
+    for(let i=0;i<n;i++){const j=i+Math.floor(r()*(idx.length-i));[idx[i],idx[j]]=[idx[j],idx[i]];a[i]=A[idx[i]]}
+  }else{
+    for(let i=0;i<n;i++)a[i]=Math.round(A[Math.floor(r()*A.length)]*(0.7+0.6*r()));
+  }
+  return a.sort();
+}
+// 1024 nilai yang pasti tidak ada (elemen + 0,5) untuk kasus terburuk
+function buatKunci(a){
+  const r=acak(a.length+1),q=new Float64Array(1024);
+  for(let i=0;i<1024;i++)q[i]=a[Math.floor(r()*a.length)]+0.5;
+  return q;
+}
+let sink=0;
+// waktu rata-rata per pencarian dalam nanodetik (median dari 3 percobaan, tiap percobaan minimal 50 ms)
+function ukur(f,a,q){
+  for(let i=0;i<2000;i++)sink+=f(a,q[i&1023]);
+  const hasil=[];
+  for(let k=0;k<3;k++){
+    let c=0,dt=0;const t0=performance.now();
+    do{for(let i=0;i<20000;i++)sink+=f(a,q[i&1023]);c+=20000;dt=performance.now()-t0}while(dt<50);
+    hasil.push(dt*1e6/c);
+  }
+  return hasil.sort((x,y)=>x-y)[1];
+}
+let baris=[];
+const jeda=()=>new Promise(r=>setTimeout(r,0));
+$('#jalan').addEventListener('click',async()=>{
+  const ns=[...new Set($('#ukuran').value.split(/[,;\s]+/).map(s=>parseInt(s.replace(/\./g,''),10)).filter(n=>n>=1&&n<=5e6))].sort((a,b)=>a-b);
+  const pI=$('#pIter').checked,pR=$('#pRec').checked;
+  if(!ns.length||(!pI&&!pR)){$('#status').textContent='Isi minimal satu ukuran n dan pilih minimal satu algoritma.';return}
+  $('#jalan').disabled=true;baris=[];tampil();
+  for(const n of ns){
+    $('#status').textContent=`Mengukur n = ${fmt(n)}...`;await jeda();
+    const a=buatArray(n),q=buatKunci(a);
+    baris.push({n,it:pI?ukur(bsIter,a,q):null,re:pR?ukur(bsRec,a,q):null,st:langkah(a,q[0])});
+    tampil();await jeda();
+  }
+  $('#status').textContent='Selesai. Waktu adalah rata-rata satu pencarian untuk nilai yang tidak ada di data (kasus terburuk).';
+  $('#jalan').disabled=false;
+});
+function tampil(){
+  $('#tabel tbody').innerHTML=baris.map(b=>`<tr><td>${fmt(b.n)}</td><td>${b.it==null?'-':b.it.toFixed(1)}</td><td>${b.re==null?'-':b.re.toFixed(1)}</td><td>${b.st}</td></tr>`).join('');
+  gambar();
+}
+
+// ---- grafik (sumbu n logaritmik) ----
+const svg=$('#grafik');
+function gambar(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  if(!baris.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="14" fill="var(--mute)">Tekan Jalankan untuk menampilkan grafik</text>`;return}
+  const L=52,R=40,T=14,B=44;
+  const lo=Math.log10(baris[0].n),hi=Math.log10(baris[baris.length-1].n);
+  const fx=n=>L+(hi===lo?0.5:(Math.log10(n)-lo)/(hi-lo))*(W-L-R);
+  const ymax=Math.max(...baris.flatMap(b=>[b.it,b.re]).filter(v=>v!=null))*1.1||1;
+  const fy=v=>T+(1-v/ymax)*(H-T-B);
+  const step=[1,2,5,10,20,50,100].find(s=>ymax/s<=6)||200;
+  let g='';
+  for(let v=0;v<=ymax;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${fy(v)}" y2="${fy(v)}" stroke="var(--line)"/><text x="${L-6}" y="${fy(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`;
+  for(let e=Math.ceil(lo);e<=Math.floor(hi);e++)g+=`<text x="${fx(10**e)}" y="${H-B+18}" text-anchor="middle" font-size="12" fill="var(--mute)">${fmt(10**e)}</text>`;
+  g+=`<text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mute)">Ukuran input n (skala log)</text>`;
+  g+=`<text transform="translate(14 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle" font-size="12" fill="var(--mute)">Waktu (ns)</text>`;
+  for(const [k,c] of [['it','var(--ink)'],['re','var(--acc)']]){
+    const p=baris.filter(b=>b[k]!=null);if(!p.length)continue;
+    g+=`<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${p.map(b=>fx(b.n)+','+fy(b[k])).join(' ')}"/>`;
+    g+=p.map(b=>`<circle cx="${fx(b.n)}" cy="${fy(b[k])}" r="3.5" fill="${c}"/>`).join('');
+  }
+  svg.innerHTML=g;
+}
+new ResizeObserver(gambar).observe(svg);
+
+cari();tampil();
+}
+</script>
+</body>
+</html>
